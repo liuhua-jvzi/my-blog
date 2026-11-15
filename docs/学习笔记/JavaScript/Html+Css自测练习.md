@@ -89,7 +89,7 @@ const papers = [
       {
         q: 'HTML中的所有标签都必须成对出现（开始标签和结束标签）。',
         opts: ['对（√）', '错（×）'],
-        ans: 'A',
+        ans: 'B',
         ansText: '×',
         exp: '单标签只有开始没有结束，如br、hr、img、input、meta、link。'
       },
@@ -547,6 +547,14 @@ const papers = [
     ]
   }
 ]
+
+// 判断题防错处理：正确选项一律由ansText（√/×）自动推导，
+// 避免 ans 字段手写与答案不一致导致高亮错误
+papers.forEach((p) =>
+  p.judge.forEach((item) => {
+    item.ans = item.ansText === '√' ? 'A' : 'B'
+  })
+)
 
 // ============ 套题切换与统计 ============
 const cur = ref('b1')
