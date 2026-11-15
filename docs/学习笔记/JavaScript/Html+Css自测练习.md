@@ -14,16 +14,21 @@ const picked = reactive({});
 const visible = reactive({});
 
 function pick(key, letter, multi = false) {
+  // 已显示答案后锁定本题，不允许再改
+  if (visible[key]) return
   if (multi) {
     const cur = picked[key] || '';
     picked[key] = cur.includes(letter) ? cur.replace(letter, '') : cur + letter
   } else {
-    picked[key] = picked[key] === letter ? '' : letter
+    picked[key] = letter
+    // 单选/判断题：选完立即显示答案与解析
+    visible[key] = true
   }
 }
 
-function toggle(key) {
-  visible[key] = !visible[key]
+// 多选题：选完后点「核对答案」再判定
+function submitMulti(key) {
+  if (picked[key]) visible[key] = true
 }
 
 // ============ 试卷数据 ============
@@ -650,7 +655,7 @@ function resetPaper() {
 
 按老师发的考试相关的题型要求编写的 Html+Css 自测题，每套题型与考试一致：**单项选择题 6 题 + 多项选择题 2 题 + 判断题 4 题**（对应考试卷面第 1~6 题、第 15~16 题、第 20~23 题）。
 
-点击上方按钮切换套题；「🎲 随机测」会从六套题的题库中不分基础与进阶，随机抽取单选 6 题 + 多选 2 题 + 判断 4 题组成一套新卷，每次点击都会重新抽题。点击选项作答，点「显示答案」核对答案与解析；显示答案后正确项为绿色、错选项为红色。伪类、伪元素选择器属于进阶难度，安排在进阶卷中。
+点击上方按钮切换套题；「🎲 随机测」会从六套题的题库中不分基础与进阶，随机抽取单选 6 题 + 多选 2 题 + 判断 4 题组成一套新卷，每次点击都会重新抽题。点击选项作答：单选、判断题选完立即自动显示答案与解析；多选题可选多个选项，选好后点「核对答案」再判定，判定后本题锁定不可再改。正确项为绿色、错选项为红色。伪类、伪元素选择器属于进阶难度，安排在进阶卷中。
 
 <style scoped>
 .paper-tabs {
@@ -778,15 +783,15 @@ function resetPaper() {
 }
 .opts {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
   margin-bottom: 12px;
 }
 .opt {
-  display: inline-block;
+  display: block;
   border: 1px solid #d1d5db;
   border-radius: 8px;
-  padding: 5px 14px;
+  padding: 7px 14px;
   cursor: pointer;
   background: #f9fafb;
   font-size: 14px;
@@ -923,9 +928,11 @@ function resetPaper() {
         @click="pick(curPaper.id + sec.type + i, L[j], sec.multi)"
       >{{ L[j] }}. {{ opt }}</span>
     </div>
-    <button class="ans-btn" @click="toggle(curPaper.id + sec.type + i)">
-      {{ visible[curPaper.id + sec.type + i] ? '收起答案' : '显示答案' }}
-    </button>
+    <button
+      v-if="sec.multi && !visible[curPaper.id + sec.type + i] && (picked[curPaper.id + sec.type + i] || '')"
+      class="ans-btn"
+      @click="submitMulti(curPaper.id + sec.type + i)"
+    >核对答案</button>
     <div v-show="visible[curPaper.id + sec.type + i]" class="ans">
       <p><b>答案：{{ item.ansText || item.ans }}</b></p>
       <p>解析：{{ item.exp }}</p>
