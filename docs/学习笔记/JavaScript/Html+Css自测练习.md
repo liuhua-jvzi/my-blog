@@ -6,7 +6,7 @@ order: 2
 ---
 
 <script setup>
-import { reactive, computed, ref } from 'vue';
+import { reactive, computed, ref, nextTick } from 'vue';
 
 const L = ['A', 'B', 'C', 'D'];
 
@@ -592,7 +592,34 @@ function switchPaper(id) {
     randPaper.value = buildRandPaper()
   }
   cur.value = id
+  scrollToTitle()
+}
+
+// 切换套题后定位到试卷标题（如「基础卷 1」），而不是文章最开头
+const titleEl = ref(null)
+
+function scrollToTitle() {
+  nextTick(() => {
+    if (titleEl.value) {
+      const y = titleEl.value.getBoundingClientRect().top + window.scrollY - 70
+      window.scrollTo({ top: y, behavior: 'smooth' })
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  })
+}
+
+function toTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// 下一套：按 基础1→2→3→进阶1→2→3 顺序循环（随机测时点「下一套」回到基础卷1）
+const PAPER_ORDER = papers.map((p) => p.id)
+
+function nextPaper() {
+  const idx = PAPER_ORDER.indexOf(cur.value)
+  cur.value = PAPER_ORDER[(idx + 1) % PAPER_ORDER.length]
+  scrollToTitle()
 }
 
 const answeredCount = computed(() =>
@@ -621,7 +648,7 @@ function resetPaper() {
 
 # Html+Css自测练习
 
-按大学期末考试题型与问法编写的 Html+Css 自测题，共 **6 套**（基础卷 1~3、进阶卷 1~3），每套题型与考试一致：**单项选择题 6 题 + 多项选择题 2 题 + 判断题 4 题**（对应考试卷面第 1~6 题、第 15~16 题、第 20~23 题）。
+按老师发的考试相关的题型要求编写的 Html+Css 自测题，每套题型与考试一致：**单项选择题 6 题 + 多项选择题 2 题 + 判断题 4 题**（对应考试卷面第 1~6 题、第 15~16 题、第 20~23 题）。
 
 点击上方按钮切换套题；「🎲 随机测」会从六套题的题库中不分基础与进阶，随机抽取单选 6 题 + 多选 2 题 + 判断 4 题组成一套新卷，每次点击都会重新抽题。点击选项作答，点「显示答案」核对答案与解析；显示答案后正确项为绿色、错选项为红色。伪类、伪元素选择器属于进阶难度，安排在进阶卷中。
 
@@ -645,7 +672,7 @@ function resetPaper() {
 }
 .tab-btn {
   border: 1px solid #d1d5db;
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 6px 18px;
   cursor: pointer;
   font-size: 14px;
@@ -706,7 +733,7 @@ function resetPaper() {
 }
 .progress {
   background: #e5e7eb;
-  border-radius: 999px;
+  border-radius: 4px;
   height: 8px;
   width: 120px;
   overflow: hidden;
@@ -715,14 +742,14 @@ function resetPaper() {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-  border-radius: 999px;
+  border-radius: 4px;
   transition: width 0.3s;
 }
 .reset-btn {
   border: 1px solid #d1d5db;
   background: #fff;
   color: #6b7280;
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 4px 14px;
   cursor: pointer;
   font-size: 13px;
@@ -792,7 +819,7 @@ function resetPaper() {
   border: 1px solid #3b82f6;
   background: #3b82f6;
   color: #fff;
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 4px 16px;
   cursor: pointer;
   font-size: 13px;
@@ -813,6 +840,41 @@ function resetPaper() {
 .ans p {
   margin: 4px 0;
 }
+.bottom-bar {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 24px 0 8px;
+}
+.next-btn,
+.top-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 10px 30px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+.next-btn {
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.35);
+}
+.next-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.45);
+}
+.top-btn {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #6b7280;
+}
+.top-btn:hover {
+  border-color: #3b82f6;
+  color: #2563eb;
+  transform: translateY(-2px);
+}
 </style>
 
 <div class="paper-tabs">
@@ -832,7 +894,7 @@ function resetPaper() {
 </div>
 
 <div class="paper-head">
-  <h2 class="paper-title">{{ curPaper.name }}</h2>
+  <h2 class="paper-title" ref="titleEl">{{ curPaper.name }}</h2>
   <div class="paper-meta">
     <span>答题进度 {{ answeredCount }} / {{ totalCount }}</span>
     <span class="progress"><i :style="{ width: (answeredCount / totalCount) * 100 + '%' }"></i></span>
@@ -869,4 +931,9 @@ function resetPaper() {
       <p>解析：{{ item.exp }}</p>
     </div>
   </div>
+</div>
+
+<div class="bottom-bar">
+  <button class="next-btn" @click="nextPaper">下一套 →</button>
+  <button class="top-btn" @click="toTop">回到顶部 ↑</button>
 </div>
