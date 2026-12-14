@@ -264,7 +264,7 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: clamp(480px, 68vh, 720px);
+  height: clamp(600px, 78vh, 820px);
   overflow: hidden;
   isolation: isolate;
 }
@@ -325,7 +325,7 @@ html {
   grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 4px;
   width: min(1120px, calc(100vw - 48px));
-  margin: 46px auto 0;
+  margin: 128px auto 0;
   padding: 0;
   list-style: none;
 }
@@ -1188,7 +1188,7 @@ html {
     display: flex;
     gap: 2px;
     width: calc(100vw - 24px);
-    margin-top: 30px;
+    margin-top: 88px;
     padding: 2px 8px 8px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
