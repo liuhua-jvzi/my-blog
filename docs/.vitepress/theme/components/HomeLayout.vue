@@ -1,6 +1,19 @@
 <script setup>
 import HomeFeed from './HomeFeed.vue'
 import HomeSidebar from './HomeSidebar.vue'
+
+const aiCompanions = [
+  { name: 'GPT', image: 'gpt-q' },
+  { name: 'Claude', image: 'claude-q' },
+  { name: 'Gemini', image: 'gemini-q' },
+  { name: 'Grok', image: 'grok-q' },
+  { name: 'DeepSeek', image: 'deepseek-q' },
+  { name: 'GLM', image: 'glm-q' },
+  { name: 'Qwen', image: 'qwen-q' },
+  { name: 'Kimi', image: 'kimi-q' },
+  { name: '豆包', image: 'doubao-q' },
+  { name: 'MiniMax', image: 'minimax-q' },
+]
 </script>
 
 <template>
@@ -14,6 +27,18 @@ import HomeSidebar from './HomeSidebar.vue'
         <h1 class="hero-title">六花吃橘子的小窝</h1>
         <p class="hero-sub">记录学习 · 沉淀技术 · 分享生活</p>
         <p class="hero-quote">“写点东西，留点痕迹”</p>
+        <ul class="hero-ai-list" aria-label="AI 伙伴">
+          <li v-for="item in aiCompanions" :key="item.name" class="hero-ai-item">
+            <img
+              :src="`/images/ai-companions/${item.image}.webp`"
+              :alt="`${item.name} Q 版形象`"
+              width="560"
+              height="630"
+              decoding="async"
+            />
+            <span class="hero-ai-name">{{ item.name }}</span>
+          </li>
+        </ul>
       </div>
       <a class="hero-scroll" href="#content" aria-label="向下浏览">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -32,8 +57,8 @@ import HomeSidebar from './HomeSidebar.vue'
             <img src="/images/avatar.jpg" alt="头像" />
           </div>
           <h2 class="profile-name">六花吃橘子</h2>
-          <p class="profile-role">一个热爱Java的牛马</p>
-          <p class="profile-bio">记录我的学习笔记，分享我的学习经历。</p>
+          <p class="profile-role">一个Java牛马</p>
+          <p class="profile-bio">记录我的学习笔记和学习经历。</p>
           <div class="profile-chips">
             <span>后端</span>
             <span>在校生</span>
@@ -44,7 +69,7 @@ import HomeSidebar from './HomeSidebar.vue'
 
         <section class="notice-card">
           <h3 class="notice-title">公告</h3>
-          <p class="notice-text">欢迎来到我的小站，内容还在慢慢生长，感谢你的到访。</p>
+          <p class="notice-text">感谢你的到访。</p>
           <a class="notice-link" href="/关于我">了解更多 →</a>
         </section>
       </div>

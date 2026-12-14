@@ -264,7 +264,7 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: clamp(420px, 64vh, 660px);
+  height: clamp(480px, 68vh, 720px);
   overflow: hidden;
   isolation: isolate;
 }
@@ -320,8 +320,49 @@ html {
   text-shadow: 0 4px 28px rgba(0, 0, 0, 0.38);
 }
 
+.hero-ai-list {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  width: min(1120px, calc(100vw - 48px));
+  margin: 46px auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-ai-item {
+  min-width: 0;
+  text-align: center;
+}
+
+.hero-ai-item img {
+  display: block;
+  width: 100%;
+  height: clamp(76px, 8.5vw, 116px);
+  object-fit: contain;
+  filter: drop-shadow(0 4px 5px rgba(48, 32, 25, 0.2));
+  transition: transform 0.25s ease;
+}
+
+.hero-ai-item:hover img {
+  transform: translateY(-5px) scale(1.06);
+}
+
+.hero-ai-name {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.64rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 8px rgba(42, 28, 22, 0.55);
+  white-space: nowrap;
+}
+
 .hero-sub {
-  margin: 18px 0 0;
+  margin: 14px 0 0;
   font-size: clamp(0.9rem, 1.4vw, 1.05rem);
   letter-spacing: 0.14em;
   color: rgba(255, 255, 255, 0.9);
@@ -1141,6 +1182,37 @@ html {
   .hero-title {
     font-size: 2rem;
     letter-spacing: 0.06em;
+  }
+
+  .hero-ai-list {
+    display: flex;
+    gap: 2px;
+    width: calc(100vw - 24px);
+    margin-top: 30px;
+    padding: 2px 8px 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .hero-ai-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hero-ai-item {
+    flex: 0 0 62px;
+  }
+
+  .hero-ai-item img {
+    height: 76px;
+  }
+
+  .hero-ai-name {
+    font-size: 0.56rem;
+  }
+
+  .hero-sub {
+    margin-top: 10px;
   }
 
   .home-body {
