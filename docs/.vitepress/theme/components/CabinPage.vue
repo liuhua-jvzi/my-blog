@@ -3,16 +3,16 @@ import { onMounted, onUnmounted, reactive, ref } from 'vue'
 
 // 一层的户型：客厅、卧室、厨房。x / y 都是相对户型图的百分比，y 从底部算
 const characters = [
-  { name: 'GPT', image: 'gpt-q', x: 10, y: 12, line: '这个问题我想了 0.02 秒就有答案了。' },
-  { name: 'Claude', image: 'claude-q', x: 23, y: 25, line: '我帮你看了下，第 3 行少个分号。' },
-  { name: 'Gemini', image: 'gemini-q', x: 35, y: 13, line: '图片、代码、数学，都可以丢给我。' },
-  { name: 'DeepSeek', image: 'deepseek-q', x: 47, y: 24, line: '别催，我在推理了，马上就好。' },
+  { name: 'GPT', image: 'gpt-q', x: 10, y: 45, line: '这个问题我想了 0.02 秒就有答案了。' },
+  { name: 'Claude', image: 'claude-q', x: 23, y: 53, line: '我帮你看了下，第 3 行少个分号。' },
+  { name: 'Gemini', image: 'gemini-q', x: 35, y: 46, line: '图片、代码、数学，都可以丢给我。' },
+  { name: 'DeepSeek', image: 'deepseek-q', x: 47, y: 54, line: '别催，我在推理了，马上就好。' },
   { name: 'Qwen', image: 'qwen-q', x: 64, y: 56, line: '要不要我帮你把表格整理一下？' },
   { name: 'Kimi', image: 'kimi-q', x: 74, y: 57, line: '长文档丢进来吧，我读得完。' },
-  { name: '豆包', image: 'doubao-q', x: 83, y: 56, line: '在的在的，有事随时叫我。' },
-  { name: 'Grok', image: 'grok-q', x: 61, y: 10, line: '我先讲个冷笑话……算了，不讲了。' },
-  { name: 'GLM', image: 'glm-q', x: 70, y: 12, line: '厨房我熟，锅在左边第二格。' },
-  { name: 'MiniMax', image: 'minimax-q', x: 80, y: 10, line: '等一下，我在给这段配个音。' },
+  { name: '豆包', image: 'doubao-q', x: 20, y: 9, line: '次卧归我啦，被子我叠好了。' },
+  { name: 'Grok', image: 'grok-q', x: 34, y: 9, line: '我先讲个冷笑话……算了，不讲了。' },
+  { name: 'GLM', image: 'glm-q', x: 45, y: 10, line: '厨房我熟，锅在左边第二格。' },
+  { name: 'MiniMax', image: 'minimax-q', x: 66, y: 11, line: '浴室回声大，正好录个音。' },
 ]
 
 const active = ref(null)
@@ -135,15 +135,17 @@ onUnmounted(() => {
         回到小窝
       </a>
       <h1 class="cabin-title">六花的小屋</h1>
-      <p class="cabin-sub">一层户型 · 客厅 / 卧室 / 厨房 · 悬停看名字，点击说话，拖动可以搬家</p>
     </header>
 
     <section ref="sceneRef" class="cabin-scene" aria-label="小屋户型俯视图">
       <div class="house">
         <!-- 房间地面 -->
         <div class="room room-living"><span class="room-label">客厅</span></div>
-        <div class="room room-bedroom"><span class="room-label">卧室</span></div>
+        <div class="room room-bedroom"><span class="room-label">主卧</span></div>
+        <div class="room room-second"><span class="room-label">次卧</span></div>
         <div class="room room-kitchen"><span class="room-label">厨房</span></div>
+        <div class="room room-bath"><span class="room-label">卫生间</span></div>
+        <div class="room room-hall"><span class="room-label">玄关</span></div>
 
         <!-- 客厅 -->
         <div class="furni f-sofa">
@@ -156,13 +158,20 @@ onUnmounted(() => {
         <div class="furni f-plant"><span class="f-leaf f-leaf-1"></span><span class="f-leaf f-leaf-2"></span></div>
         <div class="furni f-tv"></div>
 
-        <!-- 卧室 -->
+        <!-- 主卧 -->
         <div class="furni f-bed">
           <span class="f-pillow"></span>
           <span class="f-blanket"></span>
         </div>
         <div class="furni f-stand"></div>
         <div class="furni f-wardrobe"><span class="f-door"></span></div>
+
+        <!-- 次卧 -->
+        <div class="furni f-bed-single">
+          <span class="f-pillow"></span>
+          <span class="f-blanket"></span>
+        </div>
+        <div class="furni f-desk"></div>
 
         <!-- 厨房 -->
         <div class="furni f-counter">
@@ -171,6 +180,15 @@ onUnmounted(() => {
         </div>
         <div class="furni f-fridge"></div>
         <div class="furni f-dining"></div>
+
+        <!-- 卫生间 -->
+        <div class="furni f-bathtub"><span class="f-water"></span></div>
+        <div class="furni f-toilet"></div>
+        <div class="furni f-basin"></div>
+
+        <!-- 玄关 -->
+        <div class="furni f-shoe"><span class="f-door"></span></div>
+        <div class="f-doorway"></div>
 
         <!-- 角色 -->
         <div
