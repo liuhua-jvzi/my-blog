@@ -1,23 +1,27 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, reactive, ref } from 'vue'
 
-// 每个角色在屋里的位置、大小与台词
+// 一层的户型：客厅、卧室、厨房。x / y 都是相对户型图的百分比，y 从底部算
 const characters = [
-  { name: 'GPT', image: 'gpt-q', x: 13, y: 13, s: 0.95, z: 3, line: '这个问题我想了 0.02 秒就有答案了。' },
-  { name: 'Claude', image: 'claude-q', x: 30, y: 33, s: 0.78, z: 4, line: '我帮你看了下，第 3 行少个分号。' },
-  { name: 'Gemini', image: 'gemini-q', x: 34.5, y: 13, s: 1.02, z: 3, line: '图片、代码、数学，都可以丢给我。' },
-  { name: 'Grok', image: 'grok-q', x: 44, y: 13, s: 0.98, z: 3, line: '我先讲个冷笑话……算了，不讲了。' },
-  { name: 'DeepSeek', image: 'deepseek-q', x: 54, y: 13, s: 1, z: 3, line: '别催，我在推理了，马上就好。' },
-  { name: 'GLM', image: 'glm-q', x: 8, y: 71, s: 0.5, z: 5, line: '书架顶层视野不错，就是有点高。' },
-  { name: 'Qwen', image: 'qwen-q', x: 64, y: 13, s: 0.98, z: 3, line: '要不要我帮你把表格整理一下？' },
-  { name: 'Kimi', image: 'kimi-q', x: 79, y: 47, s: 0.5, z: 5, line: '长文档丢进来吧，我读得完。' },
-  { name: '豆包', image: 'doubao-q', x: 74, y: 13, s: 0.94, z: 3, line: '在的在的，有事随时叫我。' },
-  { name: 'MiniMax', image: 'minimax-q', x: 84, y: 13, s: 0.9, z: 3, line: '等一下，我在给这段配个音。' },
+  { name: 'GPT', image: 'gpt-q', x: 10, y: 12, line: '这个问题我想了 0.02 秒就有答案了。' },
+  { name: 'Claude', image: 'claude-q', x: 23, y: 25, line: '我帮你看了下，第 3 行少个分号。' },
+  { name: 'Gemini', image: 'gemini-q', x: 35, y: 13, line: '图片、代码、数学，都可以丢给我。' },
+  { name: 'DeepSeek', image: 'deepseek-q', x: 47, y: 24, line: '别催，我在推理了，马上就好。' },
+  { name: 'Qwen', image: 'qwen-q', x: 64, y: 56, line: '要不要我帮你把表格整理一下？' },
+  { name: 'Kimi', image: 'kimi-q', x: 74, y: 57, line: '长文档丢进来吧，我读得完。' },
+  { name: '豆包', image: 'doubao-q', x: 83, y: 56, line: '在的在的，有事随时叫我。' },
+  { name: 'Grok', image: 'grok-q', x: 61, y: 10, line: '我先讲个冷笑话……算了，不讲了。' },
+  { name: 'GLM', image: 'glm-q', x: 70, y: 12, line: '厨房我熟，锅在左边第二格。' },
+  { name: 'MiniMax', image: 'minimax-q', x: 80, y: 10, line: '等一下，我在给这段配个音。' },
 ]
 
 const active = ref(null)
 const sceneRef = ref(null)
+const draggingIndex = ref(-1)
+const positions = reactive(characters.map((item) => ({ x: item.x, y: item.y })))
 let timer = 0
+let dragState = null
+let suppressClick = false
 
 function talk(character) {
   clearTimeout(timer)
@@ -36,9 +40,13 @@ function close() {
   active.value = null
 }
 
-// 用事件委托绑定点击：这个页面在 hydration 后没有拿到组件上的 @click，
-// 直接监听容器更稳，键盘回车/空格触发的 click 也照样能接住。
+// 用事件委托绑定点击：这个页面在 hydration 后拿不到组件上的 @click，
+// 直接监听容器更稳，键盘回车/空格触发的 click 也能接住。
 function onSceneClick(event) {
+  if (suppressClick) {
+    suppressClick = false
+    return
+  }
   const button = event.target.closest('.cabin-char-btn')
   if (!button) {
     close()
@@ -48,12 +56,71 @@ function onSceneClick(event) {
   if (character) talk(character)
 }
 
+/* ---------- 拖动角色 ---------- */
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value))
+}
+
+function onPointerDown(event) {
+  if (event.button !== undefined && event.button !== 0) return
+  const button = event.target.closest('.cabin-char-btn')
+  if (!button) return
+  const holder = button.closest('.cabin-char')
+  const house = holder?.offsetParent
+  if (!holder || !house) return
+
+  const index = Number(holder.dataset.index)
+  const position = positions[index]
+  dragState = {
+    index,
+    house,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    originX: position.x,
+    originY: position.y,
+    moved: false,
+  }
+  draggingIndex.value = index
+  document.addEventListener('pointermove', onPointerMove)
+  document.addEventListener('pointerup', onPointerUp)
+  document.addEventListener('pointercancel', onPointerUp)
+}
+
+function onPointerMove(event) {
+  if (!dragState || event.pointerId !== dragState.pointerId) return
+  const dx = event.clientX - dragState.startX
+  const dy = event.clientY - dragState.startY
+  if (!dragState.moved && Math.hypot(dx, dy) < 4) return
+
+  dragState.moved = true
+  const rect = dragState.house.getBoundingClientRect()
+  const position = positions[dragState.index]
+  position.x = clamp(dragState.originX + (dx / rect.width) * 100, 3, 97)
+  position.y = clamp(dragState.originY - (dy / rect.height) * 100, 3, 97)
+}
+
+function onPointerUp() {
+  if (!dragState) return
+  if (dragState.moved) suppressClick = true
+  draggingIndex.value = -1
+  dragState = null
+  document.removeEventListener('pointermove', onPointerMove)
+  document.removeEventListener('pointerup', onPointerUp)
+  document.removeEventListener('pointercancel', onPointerUp)
+}
+
 onMounted(() => {
   sceneRef.value?.addEventListener('click', onSceneClick)
+  sceneRef.value?.addEventListener('pointerdown', onPointerDown)
 })
 
 onUnmounted(() => {
   sceneRef.value?.removeEventListener('click', onSceneClick)
+  sceneRef.value?.removeEventListener('pointerdown', onPointerDown)
+  document.removeEventListener('pointermove', onPointerMove)
+  document.removeEventListener('pointerup', onPointerUp)
+  document.removeEventListener('pointercancel', onPointerUp)
   clearTimeout(timer)
 })
 </script>
@@ -68,92 +135,78 @@ onUnmounted(() => {
         回到小窝
       </a>
       <h1 class="cabin-title">六花的小屋</h1>
-      <p class="cabin-sub">十个 AI 伙伴住在这里 · 点一下他们，会说句话</p>
+      <p class="cabin-sub">一层户型 · 客厅 / 卧室 / 厨房 · 悬停看名字，点击说话，拖动可以搬家</p>
     </header>
 
-    <section ref="sceneRef" class="cabin-scene" aria-label="小屋场景">
-      <!-- 房间结构 -->
-      <div class="cabin-wall"></div>
-      <div class="cabin-window">
-        <div class="cabin-sky">
-          <span class="cabin-moon"></span>
-          <span class="cabin-star cabin-star-1"></span>
-          <span class="cabin-star cabin-star-2"></span>
-          <span class="cabin-star cabin-star-3"></span>
-          <span class="cabin-star cabin-star-4"></span>
-          <span class="cabin-star cabin-star-5"></span>
+    <section ref="sceneRef" class="cabin-scene" aria-label="小屋户型俯视图">
+      <div class="house">
+        <!-- 房间地面 -->
+        <div class="room room-living"><span class="room-label">客厅</span></div>
+        <div class="room room-bedroom"><span class="room-label">卧室</span></div>
+        <div class="room room-kitchen"><span class="room-label">厨房</span></div>
+
+        <!-- 客厅 -->
+        <div class="furni f-sofa">
+          <span class="f-cushion f-cushion-1"></span>
+          <span class="f-cushion f-cushion-2"></span>
         </div>
-        <div class="cabin-window-bar"></div>
-      </div>
-      <div class="cabin-lamp"><span class="cabin-lamp-glow"></span></div>
-      <div class="cabin-sill"></div>
-      <div class="cabin-art"><span></span></div>
+        <div class="furni f-sidetable"></div>
+        <div class="rug"></div>
+        <div class="furni f-table"></div>
+        <div class="furni f-plant"><span class="f-leaf f-leaf-1"></span><span class="f-leaf f-leaf-2"></span></div>
+        <div class="furni f-tv"></div>
 
-      <div class="cabin-shelf">
-        <span class="cabin-shelf-line cabin-shelf-line-1"></span>
-        <span class="cabin-shelf-line cabin-shelf-line-2"></span>
-        <span class="cabin-books cabin-books-1"></span>
-        <span class="cabin-books cabin-books-2"></span>
-        <span class="cabin-books cabin-books-3"></span>
-      </div>
+        <!-- 卧室 -->
+        <div class="furni f-bed">
+          <span class="f-pillow"></span>
+          <span class="f-blanket"></span>
+        </div>
+        <div class="furni f-stand"></div>
+        <div class="furni f-wardrobe"><span class="f-door"></span></div>
 
-      <div class="cabin-floor"></div>
-      <div class="cabin-rug"></div>
-      <div class="cabin-sofa">
-        <span class="cabin-sofa-back"></span>
-        <span class="cabin-sofa-seat"></span>
-        <span class="cabin-sofa-pillow"></span>
-      </div>
-      <div class="cabin-plant">
-        <span class="cabin-leaf cabin-leaf-1"></span>
-        <span class="cabin-leaf cabin-leaf-2"></span>
-        <span class="cabin-leaf cabin-leaf-3"></span>
-        <span class="cabin-pot"></span>
-      </div>
+        <!-- 厨房 -->
+        <div class="furni f-counter">
+          <span class="f-sink"></span>
+          <span class="f-stove"></span>
+        </div>
+        <div class="furni f-fridge"></div>
+        <div class="furni f-dining"></div>
 
-      <div class="cabin-motes">
-        <span></span><span></span><span></span><span></span><span></span>
-      </div>
-
-      <!-- 角色 -->
-      <div
-        v-for="(character, i) in characters"
-        :key="character.name"
-        class="cabin-char"
-        :class="{ 'is-active': active === character.name }"
-        :style="{
-          left: `${character.x}%`,
-          bottom: `${character.y}%`,
-          zIndex: character.z,
-          '--cabin-scale': character.s,
-          '--cabin-i': i,
-        }"
-      >
-        <button
-          type="button"
-          class="cabin-char-btn"
-          :data-name="character.name"
-          :aria-label="`和 ${character.name} 说话`"
+        <!-- 角色 -->
+        <div
+          v-for="(character, i) in characters"
+          :key="character.name"
+          class="cabin-char"
+          :class="{ 'is-active': active === character.name, 'is-dragging': draggingIndex === i }"
+          :data-index="i"
+          :style="{ left: `${positions[i].x}%`, bottom: `${positions[i].y}%`, '--cabin-i': i }"
         >
-          <span class="cabin-char-bob">
-            <img
-              :src="`/images/ai-companions/${character.image}.webp`"
-              :alt="`${character.name} Q 版形象`"
-              width="560"
-              height="630"
-              loading="lazy"
-              decoding="async"
-            />
-          </span>
-          <span class="cabin-char-name">{{ character.name }}</span>
-        </button>
+          <button
+            type="button"
+            class="cabin-char-btn"
+            :data-name="character.name"
+            :aria-label="`和 ${character.name} 说话，可直接拖动换位置`"
+          >
+            <span class="cabin-char-bob">
+              <img
+                :src="`/images/ai-companions/${character.image}.webp`"
+                :alt="`${character.name} Q 版形象`"
+                width="560"
+                height="630"
+                draggable="false"
+                decoding="async"
+              />
+            </span>
+            <span class="cabin-char-name">{{ character.name }}</span>
+          </button>
 
-        <Transition name="cabin-pop">
-          <p v-if="active === character.name" class="cabin-bubble">{{ character.line }}</p>
-        </Transition>
+          <Transition name="cabin-pop">
+            <p v-if="active === character.name" class="cabin-bubble">{{ character.line }}</p>
+          </Transition>
+        </div>
       </div>
     </section>
 
-    <p class="cabin-tip">屋里偶尔会飘起灰尘，窗外的月亮会眨眼，角色也在轻轻呼吸 —— 这些都只是开始。</p>
+    <p class="cabin-tip">户型是俯视的：客厅有沙发和茶几，卧室有床，厨房有灶台和冰箱 —— 点一下住在这里的伙伴试试。</p>
   </div>
 </template>
