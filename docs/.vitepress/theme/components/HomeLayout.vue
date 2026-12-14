@@ -28,17 +28,30 @@ const aiCompanions = [
         <p class="hero-sub">记录学习 · 沉淀技术 · 分享生活</p>
         <p class="hero-quote">“写点东西，留点痕迹”</p>
         <ul class="hero-ai-list" aria-label="AI 伙伴">
-          <li v-for="item in aiCompanions" :key="item.name" class="hero-ai-item">
-            <img
-              :src="`/images/ai-companions/${item.image}.webp`"
-              :alt="`${item.name} Q 版形象`"
-              width="560"
-              height="630"
-              decoding="async"
-            />
+          <li
+            v-for="(item, i) in aiCompanions"
+            :key="item.name"
+            class="hero-ai-item"
+            :style="{ '--ai-i': i }"
+          >
+            <span class="hero-ai-bob">
+              <img
+                :src="`/images/ai-companions/${item.image}.webp`"
+                :alt="`${item.name} Q 版形象`"
+                width="560"
+                height="630"
+                decoding="async"
+              />
+            </span>
             <span class="hero-ai-name">{{ item.name }}</span>
           </li>
         </ul>
+        <a class="hero-enter" href="/小屋">
+          <span>进入小屋</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
       </div>
       <a class="hero-scroll" href="#content" aria-label="向下浏览">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
